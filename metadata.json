@@ -1,0 +1,6 @@
+{
+  "name": "ديوان السحاب — مكتبة الكتب والكتابات والصوتيات",
+  "description": "منصة نشر ومشاركة الكتب والكتابات والصوتيات السحابية مع الأصدقاء والزملاء بمساحة مفتوحة عبر الربط السحابي الذكي ومشغل صوتي وغرفة قراءة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

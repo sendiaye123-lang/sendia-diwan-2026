@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "Shelf": {
+      "title": "Shelf",
+      "description": "A curated library shelf or series grouping books, writings, and audio recordings.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the shelf in Arabic or other script.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "description": "Short curatorial description of what this shelf collects.",
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary content focus of the shelf.",
+          "enum": ["books", "articles", "audio", "mixed"]
+        },
+        "order": {
+          "type": "number",
+          "description": "Display ordering index for the shelf."
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Whether friends and visitors can view this shelf publicly.",
+          "enum": ["public", "private"]
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the shelf owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the shelf was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the shelf was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "order",
+        "visibility",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Work": {
+      "title": "Work",
+      "description": "A published book, writing/article, or cloud-hosted audio recording shared with friends and colleagues.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the book, article, or audio recording.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional subtitle or series episode label.",
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "description": "Editorial summary or notes for readers and listeners.",
+          "maxLength": 1200
+        },
+        "type": {
+          "type": "string",
+          "description": "Media type of the published work.",
+          "enum": ["book", "article", "audio"]
+        },
+        "shelfId": {
+          "type": "string",
+          "description": "Document ID of the parent shelf in /shelves.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Name of the writer, speaker, or curator.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Cover artwork URL or local editorial asset path.",
+          "maxLength": 600
+        },
+        "cloudUrl": {
+          "type": "string",
+          "description": "Optional external cloud link (Google Drive, Dropbox, OneDrive, Archive.org, direct MP3/PDF).",
+          "maxLength": 1000
+        },
+        "cloudProvider": {
+          "type": "string",
+          "description": "Detected cloud storage host or native in-app publication.",
+          "enum": [
+            "native",
+            "google_drive",
+            "dropbox",
+            "onedrive",
+            "archive_org",
+            "soundcloud",
+            "direct_link"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "description": "Full text content for articles, book excerpts, or audio transcripts/notes.",
+          "maxLength": 80000
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Duration in seconds for audio works (0 for non-audio)."
+        },
+        "pageCount": {
+          "type": "number",
+          "description": "Approximate page count for books or writings (0 if unspecified)."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 8 short topic keywords."
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Publicly accessible to friends or private draft for owner only.",
+          "enum": ["public", "private"]
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the work is highlighted in the lead editorial section."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the publisher.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the work was published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the work was last edited."
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "description",
+        "type",
+        "shelfId",
+        "authorName",
+        "coverUrl",
+        "cloudUrl",
+        "cloudProvider",
+        "content",
+        "durationSec",
+        "pageCount",
+        "tags",
+        "visibility",
+        "featured",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryProfile": {
+      "title": "LibraryProfile",
+      "description": "Public curatorial header and introduction for the library.",
+      "type": "object",
+      "properties": {
+        "libraryName": {
+          "type": "string",
+          "description": "Public title of the library.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "curatorName": {
+          "type": "string",
+          "description": "Display name of the library curator.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "curatorBio": {
+          "type": "string",
+          "description": "Short biography or editorial mission statement.",
+          "maxLength": 500
+        },
+        "welcomeNote": {
+          "type": "string",
+          "description": "Greeting note to friends and colleagues visiting the library.",
+          "maxLength": 600
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the library owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile settings were updated."
+        }
+      },
+      "required": [
+        "libraryName",
+        "curatorName",
+        "curatorBio",
+        "welcomeNote",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/shelves/{shelfId}": {
+      "schema": { "$ref": "#/entities/Shelf" },
+      "description": "Curated collections and shelves organizing books, writings, and audio recordings."
+    },
+    "/works/{workId}": {
+      "schema": { "$ref": "#/entities/Work" },
+      "description": "Published books, long-form writings, and cloud-linked audio recordings."
+    },
+    "/libraryProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/LibraryProfile" },
+      "description": "Public metadata and welcome note for the library."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed administrator role records."
+    }
+  }
+}
