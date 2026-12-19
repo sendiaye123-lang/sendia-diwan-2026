@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Amiri", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --color-canvas: #F9F9F7;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F2F1EC;
+  --color-ink: #111315;
+  --color-ink-secondary: #4B525E;
+  --color-ink-muted: #666E7A;
+  --color-hairline: #E3E2DC;
+  --color-lapis: #1B3B6F;
+  --color-lapis-hover: #142D57;
+  --color-forest: #14532D;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    font-family: var(--font-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-prose p {
+  margin-bottom: 1.5em;
+  line-height: 2;
+}
+
+.editorial-prose h3 {
+  font-family: var(--font-serif);
+  font-size: 1.5em;
+  font-weight: 700;
+  margin-top: 2em;
+  margin-bottom: 0.75em;
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

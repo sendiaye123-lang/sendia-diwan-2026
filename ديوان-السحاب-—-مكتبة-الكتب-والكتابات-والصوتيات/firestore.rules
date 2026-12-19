@@ -1,0 +1,245 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Security Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'sendiaye123@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTags(tags) {
+      return tags is list &&
+        tags.size() <= 8 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 40));
+    }
+
+    function isValidUrlOrEmpty(val, maxLen) {
+      return val is string &&
+        val.size() <= maxLen &&
+        (val.size() == 0 || val.matches('^(https://|http://|/src/assets/images/).+$'));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidShelf(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'category', 'order', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'description', 'category', 'order', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() <= 400 &&
+        data.category in ['books', 'articles', 'audio', 'mixed'] &&
+        (data.order is int || data.order is float) && data.order >= 0 && data.order <= 1000 &&
+        data.visibility in ['public', 'private'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWork(data) {
+      return data.keys().hasAll([
+          'title', 'subtitle', 'description', 'type', 'shelfId', 'authorName',
+          'coverUrl', 'cloudUrl', 'cloudProvider', 'content', 'durationSec',
+          'pageCount', 'tags', 'visibility', 'featured', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'subtitle', 'description', 'type', 'shelfId', 'authorName',
+          'coverUrl', 'cloudUrl', 'cloudProvider', 'content', 'durationSec',
+          'pageCount', 'tags', 'visibility', 'featured', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.subtitle is string && data.subtitle.size() <= 240 &&
+        data.description is string && data.description.size() <= 1200 &&
+        data.type in ['book', 'article', 'audio'] &&
+        isValidId(data.shelfId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        isValidUrlOrEmpty(data.coverUrl, 600) &&
+        isValidUrlOrEmpty(data.cloudUrl, 1000) &&
+        data.cloudProvider in [
+          'native', 'google_drive', 'dropbox', 'onedrive', 'archive_org', 'soundcloud', 'direct_link'
+        ] &&
+        data.content is string && data.content.size() <= 80000 &&
+        (data.durationSec is int || data.durationSec is float) && data.durationSec >= 0 && data.durationSec <= 86400 &&
+        (data.pageCount is int || data.pageCount is float) && data.pageCount >= 0 && data.pageCount <= 5000 &&
+        isValidTags(data.tags) &&
+        data.visibility in ['public', 'private'] &&
+        data.featured is bool &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryProfile(data) {
+      return data.keys().hasAll([
+          'libraryName', 'curatorName', 'curatorBio', 'welcomeNote', 'ownerId', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'libraryName', 'curatorName', 'curatorBio', 'welcomeNote', 'ownerId', 'updatedAt'
+        ]) &&
+        data.libraryName is string && data.libraryName.size() >= 1 && data.libraryName.size() <= 100 &&
+        data.curatorName is string && data.curatorName.size() >= 1 && data.curatorName.size() <= 100 &&
+        data.curatorBio is string && data.curatorBio.size() <= 500 &&
+        data.welcomeNote is string && data.welcomeNote.size() <= 600 &&
+        isValidId(data.ownerId) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /shelves/{shelfId}
+    // -------------------------------------------------------------------------
+    match /shelves/{shelfId} {
+      allow get: if isValidId(shelfId) && (
+        existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(shelfId) &&
+        isValidShelf(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(shelfId) &&
+        isValidShelf(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'category', 'order', 'visibility', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(shelfId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /works/{workId}
+    // -------------------------------------------------------------------------
+    match /works/{workId} {
+      allow get: if isValidId(workId) && (
+        existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(workId) &&
+        isValidWork(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/shelves/$(incoming().shelfId));
+
+      allow update: if isVerifiedUser() &&
+        isValidId(workId) &&
+        isValidWork(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/shelves/$(incoming().shelfId)) && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subtitle', 'description', 'type', 'shelfId', 'authorName',
+              'coverUrl', 'cloudUrl', 'cloudProvider', 'content', 'durationSec',
+              'pageCount', 'tags', 'visibility', 'featured', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(workId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /libraryProfile/{profileId}
+    // -------------------------------------------------------------------------
+    match /libraryProfile/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(profileId) &&
+        isValidLibraryProfile(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(profileId) &&
+        isValidLibraryProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'libraryName', 'curatorName', 'curatorBio', 'welcomeNote', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(profileId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{adminId}
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}
